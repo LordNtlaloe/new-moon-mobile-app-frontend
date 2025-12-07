@@ -1,131 +1,157 @@
 // app/(client)/index.tsx
+import { Theme } from '@/constants/theme'; // Adjust import path
 import useUser from '@/context/user-context/hook';
+import useWorkout from '@/context/workout-context/hook';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
+    Dimensions,
+    Image,
+    RefreshControl,
+    ScrollView,
     StyleSheet,
     Text,
-    View,
-    TouchableOpacity,
-    ScrollView,
-    Image,
     TextInput,
-    Dimensions
+    TouchableOpacity,
+    View
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = width * 0.7;
 
+// Extract theme values
+const { colors, typography, fonts, spacing, borderRadius } = Theme;
+const COLORS = colors.dark; // Using dark theme
+
 export default function ClientDashboard() {
-    const { currentUser, logout } = useUser();
+    const { currentUser } = useUser();
+    const { state, actions } = useWorkout();
     const router = useRouter();
 
-    const workouts = [
-        {
-            id: 1,
-            title: 'Lower Body Training',
-            image: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=400',
-            calories: 500,
-            duration: 50,
-        },
-        {
-            id: 2,
-            title: 'Hand Training',
-            image: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=400',
-            calories: 400,
-            duration: 40,
-        },
-    ];
+    const { trendingWorkouts, todayWorkouts, isLoading, membershipInfo } = state;
 
-    const todayPlan = [
-        {
-            id: 1,
-            name: 'Push Up',
-            description: '100 Push up a day',
-            image: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=200',
-            progress: 45,
-            level: 'Intermediate',
-        },
-        {
-            id: 2,
-            name: 'Sit Up',
-            description: '20 Sit up a day',
-            image: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=200',
-            progress: 75,
-            level: 'Beginner',
-        },
-        {
-            id: 3,
-            name: 'Knee Push Up',
-            description: '30 Knee push up a day',
-            image: 'https://images.unsplash.com/photo-1599058917212-d750089bc07e?w=200',
-            progress: 0,
-            level: 'Beginner',
-        },
-    ];
+    useEffect(() => {
+        loadData();
+    }, []);
+
+    const loadData = async () => {
+        await Promise.all([
+            actions.getTrendingWorkouts(),
+            // actions.loadTodayWorkouts(),
+            actions.getMembershipInfo()
+        ]);
+    };
+
+    const onRefresh = () => {
+        loadData();
+    };
+
+    const handleWorkoutPress = (workoutId: string) => {
+        router.push(`/(client)/workouts/${workoutId}`);
+    };
+
+    // Show membership limitations for free users
+    const showFreeTierLimitation = membershipInfo?.currentTier === 'FREE';
 
     return (
         <View style={styles.container}>
-            <LinearGradient
-                colors={['#B8FF5C', '#F5F5F5']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 0.3 }}
-                style={styles.gradientBackground}
+            <ScrollView
+                style={styles.scrollView}
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={isLoading}
+                        onRefresh={onRefresh}
+                        tintColor={COLORS.primary}
+                    />
+                }
             >
-                <ScrollView
-                    style={styles.scrollView}
-                    contentContainerStyle={styles.scrollContent}
-                    showsVerticalScrollIndicator={false}
-                >
-                    {/* Header */}
-                    <View style={styles.header}>
-                        <View>
+                {/* Header */}
+                <View style={styles.header}>
+                    <View style={styles.headerContent}>
+                        <View style={styles.headerTop}>
                             <Text style={styles.greeting}>Good Morning 🔥</Text>
-                            <Text style={styles.userName}>
-                                {currentUser?.firstName} {currentUser?.lastName}
-                            </Text>
+                            <View style={styles.profileContainer}>
+                                <Image
+                                    source={{
+                                        uri: currentUser?.avatar || "https://connectkaro.org/wp-content/uploads/2019/03/placeholder-profile-male-500x500.png"
+                                    }}
+                                    style={styles.avatar}
+                                />
+                            </View>
                         </View>
+                        <Text style={styles.userName}>
+                            {currentUser?.firstName} {currentUser?.lastName}
+                        </Text>
+                        {showFreeTierLimitation && (
+                            <View style={styles.membershipBadge}>
+                                <Ionicons name="star-outline" size={12} color="#fff" />
+                                <Text style={styles.membershipText}>Free Tier</Text>
+                                <Ionicons name="chevron-forward" size={12} color="#fff" style={{ marginLeft: 2 }} />
+                            </View>
+                        )}
                     </View>
+                </View>
 
-                    {/* Search Bar */}
-                    <View style={styles.searchContainer}>
-                        <Ionicons name="search" size={20} color="#9CA3AF" />
-                        <TextInput
-                            style={styles.searchInput}
-                            placeholder="Search"
-                            placeholderTextColor="#9CA3AF"
-                        />
+                {/* Search Bar */}
+                <View style={styles.searchContainer}>
+                    <Ionicons name="search" size={20} color={colors.zinc[400]} />
+                    <TextInput
+                        style={styles.searchInput}
+                        placeholder="Search workouts..."
+                        placeholderTextColor={colors.zinc[400]}
+                    />
+                </View>
+
+                {/* Free Tier Notice */}
+                {showFreeTierLimitation && (
+                    <View style={styles.freeTierNotice}>
+                        <Ionicons name="information-circle" size={16} color={colors.red[500]} />
+                        <Text style={styles.freeTierText}>
+                            Upgrade to access {membershipInfo?.workoutAccess.basic + membershipInfo?.workoutAccess.premium + membershipInfo?.workoutAccess.vip}+ more workouts
+                        </Text>
+                        <TouchableOpacity style={styles.upgradeButton}>
+                            <Text style={styles.upgradeButtonText}>Upgrade</Text>
+                        </TouchableOpacity>
                     </View>
+                )}
 
-                    {/* Popular Workouts */}
+                {/* Popular Workouts */}
+                <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Popular Workouts</Text>
+                    <TouchableOpacity>
+                        <Text style={styles.seeAllText}>See All</Text>
+                    </TouchableOpacity>
+                </View>
+                {trendingWorkouts.length > 0 ? (
                     <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
                         contentContainerStyle={styles.workoutsScroll}
                     >
-                        {workouts.map((workout) => (
+                        {trendingWorkouts.map((workout) => (
                             <TouchableOpacity
                                 key={workout.id}
                                 style={styles.workoutCard}
                                 activeOpacity={0.9}
+                                onPress={() => handleWorkoutPress(workout.id)}
                             >
                                 <Image
-                                    source={{ uri: workout.image }}
+                                    source={{
+                                        uri: workout.image
+                                    }}
                                     style={styles.workoutImage}
                                 />
-                                <LinearGradient
-                                    colors={['transparent', 'rgba(0,0,0,0.8)']}
-                                    style={styles.workoutGradient}
-                                >
+                                <View style={styles.workoutOverlay} />
+                                <View style={styles.workoutContent}>
                                     <View style={styles.workoutInfo}>
                                         <Text style={styles.workoutTitle}>{workout.title}</Text>
                                         <View style={styles.workoutStats}>
                                             <View style={styles.statBadge}>
                                                 <Ionicons name="flame" size={12} color="#fff" />
-                                                <Text style={styles.statText}>{workout.calories} Kcal</Text>
+                                                <Text style={styles.statText}>{workout.totalCalories} Kcal</Text>
                                             </View>
                                             <View style={styles.statBadge}>
                                                 <Ionicons name="time" size={12} color="#fff" />
@@ -134,80 +160,148 @@ export default function ClientDashboard() {
                                         </View>
                                     </View>
                                     <View style={styles.playButton}>
-                                        <Ionicons name="play" size={20} color="#000" />
+                                        <Ionicons name="play" size={20} color="#fff" />
                                     </View>
-                                </LinearGradient>
+                                </View>
                             </TouchableOpacity>
                         ))}
                     </ScrollView>
+                ) : (
+                    <View style={styles.emptyState}>
+                        <Ionicons name="barbell-outline" size={48} color={colors.zinc[400]} />
+                        <Text style={styles.noWorkoutsText}>No popular workouts available</Text>
+                    </View>
+                )}
 
-                    {/* Today Plan */}
-                    <Text style={styles.sectionTitle}>Today Plan</Text>
-                    <View style={styles.todayPlanContainer}>
-                        {todayPlan.map((exercise) => (
+                {/* Today Plan */}
+                <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>Today's Plan</Text>
+                    <TouchableOpacity>
+                        <Text style={styles.seeAllText}>View Schedule</Text>
+                    </TouchableOpacity>
+                </View>
+                <View style={styles.todayPlanContainer}>
+                    {todayWorkouts.length > 0 ? (
+                        todayWorkouts.map((workout) => (
                             <TouchableOpacity
-                                key={exercise.id}
+                                key={workout.id}
                                 style={styles.planCard}
                                 activeOpacity={0.9}
+                                onPress={() => handleWorkoutPress(workout.id)}
                             >
                                 <Image
-                                    source={{ uri: exercise.image }}
+                                    source={{
+                                        uri: workout.image
+                                    }}
                                     style={styles.planImage}
                                 />
                                 <View style={styles.planContent}>
                                     <View style={styles.planHeader}>
                                         <View style={styles.planInfo}>
-                                            <Text style={styles.planName}>{exercise.name}</Text>
+                                            <Text style={styles.planName}>{workout.title}</Text>
                                             <Text style={styles.planDescription}>
-                                                {exercise.description}
+                                                {workout.description || `${workout.duration}min workout`}
                                             </Text>
                                         </View>
-                                        <View style={styles.levelBadge}>
-                                            <Text style={styles.levelText}>{exercise.level}</Text>
+                                        <View style={[
+                                            styles.levelBadge,
+                                            workout.requiredTier === 'FREE' ? styles.freeBadge :
+                                                workout.requiredTier === 'PREMIUM' ? styles.premiumBadge :
+                                                    styles.vipBadge
+                                        ]}>
+                                            <Text style={styles.levelText}>{workout.requiredTier}</Text>
                                         </View>
                                     </View>
-                                    <View style={styles.progressBar}>
-                                        <View
-                                            style={[
-                                                styles.progressFill,
-                                                { width: `${exercise.progress}%` }
-                                            ]}
-                                        />
-                                        <Text style={styles.progressText}>{exercise.progress}%</Text>
+                                    <View style={styles.progressContainer}>
+                                        <View style={styles.progressBar}>
+                                            <View
+                                                style={[
+                                                    styles.progressFill,
+                                                    { width: `${workout.progress || 0}%` }
+                                                ]}
+                                            />
+                                        </View>
+                                        <Text style={styles.progressText}>{workout.progress || 0}% Complete</Text>
                                     </View>
                                 </View>
                             </TouchableOpacity>
-                        ))}
-                    </View>
-
-                    {/* Bottom padding for floating nav */}
-                    <View style={{ height: 100 }} />
-                </ScrollView>
-            </LinearGradient>
-
-            {/* Floating Bottom Navigation */}
-            <View style={styles.bottomNavContainer}>
-                <View style={styles.bottomNav}>
-                    <TouchableOpacity style={styles.navItemActive}>
-                        <View style={styles.activeNavBackground}>
-                            <Ionicons name="home" size={24} color="#000" />
-                            <Text style={styles.navLabelActive}>Home</Text>
+                        ))
+                    ) : (
+                        <View style={styles.noWorkoutsContainer}>
+                            <Ionicons name="calendar-outline" size={48} color={colors.zinc[400]} />
+                            <Text style={styles.noWorkoutsText}>No workouts planned for today</Text>
+                            <TouchableOpacity
+                                style={styles.browseButton}
+                                onPress={() => router.push('/(client)/workouts')}
+                            >
+                                <Text style={styles.browseButtonText}>Browse Workouts</Text>
+                            </TouchableOpacity>
                         </View>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity style={styles.navItem}>
-                        <Ionicons name="flash" size={24} color="#6B7280" />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity style={styles.navItem}>
-                        <Ionicons name="bar-chart" size={24} color="#6B7280" />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity style={styles.navItem}>
-                        <Ionicons name="person" size={24} color="#6B7280" />
-                    </TouchableOpacity>
+                    )}
                 </View>
-            </View>
+
+                {/* Membership Stats */}
+                {membershipInfo && (
+                    <View style={styles.membershipCard}>
+                        <View style={styles.membershipHeader}>
+                            <Text style={styles.membershipCardTitle}>Your Membership</Text>
+                            <View style={[
+                                styles.currentTierBadge,
+                                membershipInfo.currentTier === 'FREE' ? styles.freeTierBadge :
+                                    membershipInfo.currentTier === 'PREMIUM' ? styles.premiumTierBadge :
+                                        styles.vipTierBadge
+                            ]}>
+                                <Text style={styles.currentTierText}>{membershipInfo.currentTier}</Text>
+                            </View>
+                        </View>
+                        <View style={styles.membershipStats}>
+                            <View style={styles.membershipStat}>
+                                <Text style={[
+                                    styles.membershipStatNumber,
+                                    membershipInfo.currentTier === 'FREE' && styles.highlightedStat
+                                ]}>
+                                    {membershipInfo.workoutAccess.free}
+                                </Text>
+                                <Text style={styles.membershipStatLabel}>Free</Text>
+                            </View>
+                            <View style={styles.membershipStat}>
+                                <Text style={[
+                                    styles.membershipStatNumber,
+                                    membershipInfo.currentTier === 'BASIC' && styles.highlightedStat
+                                ]}>
+                                    {membershipInfo.workoutAccess.basic}
+                                </Text>
+                                <Text style={styles.membershipStatLabel}>Basic</Text>
+                            </View>
+                            <View style={styles.membershipStat}>
+                                <Text style={[
+                                    styles.membershipStatNumber,
+                                    membershipInfo.currentTier === 'PREMIUM' && styles.highlightedStat
+                                ]}>
+                                    {membershipInfo.workoutAccess.premium}
+                                </Text>
+                                <Text style={styles.membershipStatLabel}>Premium</Text>
+                            </View>
+                            <View style={styles.membershipStat}>
+                                <Text style={[
+                                    styles.membershipStatNumber,
+                                    membershipInfo.currentTier === 'VIP' && styles.highlightedStat
+                                ]}>
+                                    {membershipInfo.workoutAccess.vip}
+                                </Text>
+                                <Text style={styles.membershipStatLabel}>VIP</Text>
+                            </View>
+                        </View>
+                        <TouchableOpacity style={styles.manageMembershipButton}>
+                            <Text style={styles.manageMembershipText}>Manage Membership</Text>
+                            <Ionicons name="arrow-forward" size={16} color={colors.red[500]} />
+                        </TouchableOpacity>
+                    </View>
+                )}
+
+                {/* Bottom padding for floating nav */}
+                <View style={{ height: 100 }} />
+            </ScrollView>
         </View>
     );
 }
@@ -215,10 +309,7 @@ export default function ClientDashboard() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#F5F5F5',
-    },
-    gradientBackground: {
-        flex: 1,
+        backgroundColor: colors.zinc[950],
     },
     scrollView: {
         flex: 1,
@@ -227,236 +318,429 @@ const styles = StyleSheet.create({
         paddingBottom: 100,
     },
     header: {
-        paddingHorizontal: 24,
+        backgroundColor: colors.zinc[950],
+        paddingHorizontal: spacing.lg,
         paddingTop: 60,
-        paddingBottom: 20,
+        paddingBottom: spacing.lg,
+        borderBottomWidth: 1,
+    },
+    headerContent: {
+        flex: 1,
+    },
+    headerTop: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        marginBottom: spacing.sm,
     },
     greeting: {
-        fontSize: 16,
-        color: '#374151',
-        marginBottom: 4,
+        fontSize: typography.caption.fontSize,
+        fontWeight: typography.captionBold.fontWeight,
+        color: colors.red[500],
+        letterSpacing: 0.5,
+        fontFamily: fonts.sans,
+    },
+    profileContainer: {
+        top: 70,
+        width: 70,
+        height: 70,
+        borderRadius: borderRadius.round,
+        borderColor: colors.red[500],
+        borderWidth: 2,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    avatar: {
+        width: 65,
+        height: 65,
+        justifyContent: 'center',
+        alignItems: 'center',
+        top: -5,
+        borderRadius: 50,
     },
     userName: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: '#000',
+        fontSize: 28,
+        fontWeight: typography.headline1.fontWeight,
+        color: COLORS.text,
+        marginBottom: spacing.sm,
+        fontFamily: fonts.sans,
+    },
+    membershipBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: colors.red[500],
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: borderRadius.round,
+        alignSelf: 'flex-start',
+        gap: spacing.xs,
+    },
+    membershipText: {
+        fontSize: typography.small.fontSize,
+        fontWeight: typography.smallBold.fontWeight,
+        color: '#fff',
+        fontFamily: fonts.sans,
     },
     searchContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#fff',
-        marginHorizontal: 24,
-        marginBottom: 24,
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        borderRadius: 12,
-        boxShadow: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        elevation: 2,
+        backgroundColor: colors.zinc[900],
+        marginHorizontal: spacing.lg,
+        marginTop: spacing.sm,
+        marginBottom: spacing.lg,
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: borderRadius.md,
+        borderWidth: 1,
+        borderColor: colors.zinc[700],
     },
     searchInput: {
         flex: 1,
-        marginLeft: 12,
+        marginLeft: spacing.sm,
         fontSize: 15,
-        color: '#000',
+        color: COLORS.text,
+        fontFamily: fonts.sans,
+    },
+    freeTierNotice: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: colors.withOpacity(colors.red[500], 0.1),
+        marginHorizontal: spacing.lg,
+        marginBottom: spacing.lg,
+        padding: spacing.md,
+        borderRadius: borderRadius.md,
+        borderWidth: 1,
+        borderColor: colors.red[500],
+        gap: spacing.sm,
+    },
+    freeTierText: {
+        fontSize: typography.caption.fontSize,
+        color: colors.red[400],
+        flex: 1,
+        fontWeight: '500',
+        fontFamily: fonts.sans,
+    },
+    upgradeButton: {
+        backgroundColor: colors.red[500],
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm,
+        borderRadius: borderRadius.sm,
+    },
+    upgradeButtonText: {
+        fontSize: typography.small.fontSize,
+        fontWeight: typography.smallBold.fontWeight,
+        color: '#fff',
+        fontFamily: fonts.sans,
+    },
+    sectionHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: spacing.md,
+        paddingHorizontal: spacing.lg,
     },
     sectionTitle: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#000',
-        marginBottom: 16,
-        paddingHorizontal: 24,
+        fontSize: typography.headline3.fontSize,
+        fontWeight: typography.headline3.fontWeight,
+        color: COLORS.text,
+        fontFamily: fonts.sans,
+    },
+    seeAllText: {
+        fontSize: typography.caption.fontSize,
+        fontWeight: typography.captionBold.fontWeight,
+        color: colors.red[500],
+        fontFamily: fonts.sans,
     },
     workoutsScroll: {
-        paddingHorizontal: 24,
-        paddingBottom: 8,
+        paddingHorizontal: spacing.lg,
+        paddingBottom: spacing.sm,
     },
     workoutCard: {
         width: CARD_WIDTH,
-        height: 180,
-        marginRight: 16,
-        borderRadius: 20,
+        height: 200,
+        marginRight: spacing.md,
+        borderRadius: borderRadius.lg,
         overflow: 'hidden',
+        position: 'relative',
+        backgroundColor: colors.zinc[900],
     },
     workoutImage: {
         width: '100%',
         height: '100%',
     },
-    workoutGradient: {
+    workoutOverlay: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    },
+    workoutContent: {
         position: 'absolute',
         bottom: 0,
         left: 0,
         right: 0,
-        height: '100%',
+        padding: spacing.md,
+        flexDirection: 'row',
         justifyContent: 'space-between',
-        padding: 16,
+        alignItems: 'flex-end',
     },
     workoutInfo: {
         flex: 1,
-        justifyContent: 'flex-end',
     },
     workoutTitle: {
-        fontSize: 22,
-        fontWeight: 'bold',
+        fontSize: 18,
+        fontWeight: typography.headline3.fontWeight,
         color: '#fff',
-        marginBottom: 8,
+        marginBottom: spacing.sm,
+        fontFamily: fonts.sans,
     },
     workoutStats: {
         flexDirection: 'row',
-        gap: 8,
+        gap: spacing.sm,
     },
     statBadge: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(255,255,255,0.2)',
-        paddingHorizontal: 10,
-        paddingVertical: 6,
-        borderRadius: 12,
-        gap: 4,
+        backgroundColor: colors.withOpacity(colors.red[500], 0.3),
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: borderRadius.md,
+        gap: spacing.xs,
     },
     statText: {
-        fontSize: 12,
+        fontSize: typography.small.fontSize,
+        fontWeight: typography.smallBold.fontWeight,
         color: '#fff',
-        fontWeight: '600',
+        fontFamily: fonts.sans,
     },
     playButton: {
-        position: 'absolute',
-        bottom: 16,
-        right: 16,
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        backgroundColor: '#B8FF5C',
+        width: 44,
+        height: 44,
+        borderRadius: borderRadius.round,
+        backgroundColor: colors.red[500],
         justifyContent: 'center',
         alignItems: 'center',
+        shadowColor: colors.red[500],
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 8,
     },
     todayPlanContainer: {
-        paddingHorizontal: 24,
-        marginTop: 8,
+        paddingHorizontal: spacing.lg,
+        marginTop: spacing.sm,
     },
     planCard: {
         flexDirection: 'row',
-        backgroundColor: '#fff',
-        borderRadius: 16,
-        marginBottom: 12,
+        backgroundColor: colors.zinc[900],
+        borderRadius: borderRadius.lg,
+        marginBottom: spacing.sm,
         overflow: 'hidden',
-        boxShadow: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        elevation: 2,
+        borderWidth: 1,
+        borderColor: colors.zinc[700],
     },
     planImage: {
         width: 100,
         height: 100,
-        borderRadius: 16,
     },
     planContent: {
         flex: 1,
-        padding: 12,
+        padding: spacing.sm,
         justifyContent: 'space-between',
     },
     planHeader: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'flex-start',
+        marginBottom: spacing.sm,
     },
     planInfo: {
         flex: 1,
     },
     planName: {
-        fontSize: 16,
-        fontWeight: 'bold',
-        color: '#000',
-        marginBottom: 4,
+        fontSize: typography.body2.fontSize,
+        fontWeight: typography.body2.fontWeight,
+        color: COLORS.text,
+        marginBottom: spacing.xs,
+        fontFamily: fonts.sans,
     },
     planDescription: {
-        fontSize: 13,
-        color: '#6B7280',
+        fontSize: typography.caption.fontSize,
+        color: colors.zinc[400],
+        fontFamily: fonts.sans,
     },
     levelBadge: {
-        backgroundColor: '#000',
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 8,
+        paddingHorizontal: spacing.xs,
+        paddingVertical: spacing.xs / 2,
+        borderRadius: borderRadius.xs,
+        marginLeft: spacing.sm,
+    },
+    freeBadge: {
+        backgroundColor: colors.red[500],
+    },
+    premiumBadge: {
+        backgroundColor: colors.red[400],
+    },
+    vipBadge: {
+        backgroundColor: colors.red[300],
     },
     levelText: {
-        fontSize: 11,
+        fontSize: typography.small.fontSize,
+        fontWeight: typography.smallBold.fontWeight,
         color: '#fff',
-        fontWeight: '600',
+        textTransform: 'uppercase',
+        fontFamily: fonts.sans,
+    },
+    progressContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
     },
     progressBar: {
-        height: 24,
-        backgroundColor: '#E5E7EB',
-        borderRadius: 12,
+        flex: 1,
+        height: 6,
+        backgroundColor: colors.zinc[700],
+        borderRadius: borderRadius.xs,
         overflow: 'hidden',
-        position: 'relative',
     },
     progressFill: {
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        bottom: 0,
-        backgroundColor: '#B8FF5C',
-        borderRadius: 12,
+        height: '100%',
+        backgroundColor: colors.red[500],
+        borderRadius: borderRadius.xs,
     },
     progressText: {
-        position: 'absolute',
-        right: 12,
-        top: 0,
-        bottom: 0,
-        fontSize: 12,
-        fontWeight: '600',
-        color: '#000',
-        textAlignVertical: 'center',
-        lineHeight: 24,
+        fontSize: typography.small.fontSize,
+        fontWeight: typography.smallBold.fontWeight,
+        color: colors.zinc[400],
+        minWidth: 80,
+        fontFamily: fonts.sans,
     },
-    bottomNavContainer: {
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        paddingHorizontal: 20,
-        paddingBottom: 20,
-    },
-    bottomNav: {
-        flexDirection: 'row',
-        backgroundColor: '#1F2937',
-        borderRadius: 30,
-        paddingHorizontal: 12,
-        paddingVertical: 12,
+    emptyState: {
         alignItems: 'center',
-        justifyContent: 'space-around',
-        boxShadow: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 12,
-        elevation: 8,
+        padding: spacing.xl,
+        backgroundColor: colors.zinc[900],
+        borderRadius: borderRadius.lg,
+        marginHorizontal: spacing.lg,
+        borderWidth: 1,
+        borderColor: colors.zinc[700],
     },
-    navItem: {
-        padding: 12,
-        borderRadius: 20,
-    },
-    navItemActive: {
-        borderRadius: 25,
-    },
-    activeNavBackground: {
-        flexDirection: 'row',
-        backgroundColor: '#B8FF5C',
-        paddingHorizontal: 20,
-        paddingVertical: 12,
-        borderRadius: 25,
+    noWorkoutsContainer: {
         alignItems: 'center',
-        gap: 8,
+        padding: 40,
+        backgroundColor: colors.zinc[900],
+        borderRadius: borderRadius.lg,
+        borderWidth: 1,
+        borderColor: colors.zinc[700],
     },
-    navLabelActive: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: '#000',
+    noWorkoutsText: {
+        fontSize: typography.caption.fontSize,
+        color: colors.zinc[400],
+        textAlign: 'center',
+        marginTop: spacing.sm,
+        fontFamily: fonts.sans,
+    },
+    browseButton: {
+        backgroundColor: colors.red[500],
+        paddingHorizontal: spacing.lg,
+        paddingVertical: spacing.sm,
+        borderRadius: borderRadius.sm,
+        marginTop: spacing.md,
+    },
+    browseButtonText: {
+        fontSize: typography.caption.fontSize,
+        fontWeight: typography.captionBold.fontWeight,
+        color: '#fff',
+        fontFamily: fonts.sans,
+    },
+    membershipCard: {
+        backgroundColor: colors.zinc[900],
+        marginHorizontal: spacing.lg,
+        marginTop: spacing.lg,
+        padding: spacing.lg,
+        borderRadius: borderRadius.lg,
+        borderWidth: 1,
+        borderColor: colors.zinc[700],
+    },
+    membershipHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: spacing.lg,
+    },
+    membershipCardTitle: {
+        fontSize: 18,
+        fontWeight: typography.headline3.fontWeight,
+        color: COLORS.text,
+        fontFamily: fonts.sans,
+    },
+    currentTierBadge: {
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: borderRadius.round,
+    },
+    freeTierBadge: {
+        backgroundColor: colors.withOpacity(colors.red[500], 0.2),
+        borderWidth: 1,
+        borderColor: colors.red[500],
+    },
+    premiumTierBadge: {
+        backgroundColor: colors.withOpacity(colors.red[400], 0.2),
+        borderWidth: 1,
+        borderColor: colors.red[400],
+    },
+    vipTierBadge: {
+        backgroundColor: colors.withOpacity(colors.red[300], 0.2),
+        borderWidth: 1,
+        borderColor: colors.red[300],
+    },
+    currentTierText: {
+        fontSize: typography.small.fontSize,
+        fontWeight: typography.smallBold.fontWeight,
+        color: colors.red[500],
+        fontFamily: fonts.sans,
+    },
+    membershipStats: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: spacing.lg,
+    },
+    membershipStat: {
+        alignItems: 'center',
+    },
+    membershipStatNumber: {
+        fontSize: 24,
+        fontWeight: typography.headline2.fontWeight,
+        color: colors.zinc[400],
+        marginBottom: spacing.xs,
+        fontFamily: fonts.sans,
+    },
+    highlightedStat: {
+        color: colors.red[500],
+    },
+    membershipStatLabel: {
+        fontSize: typography.small.fontSize,
+        color: colors.zinc[400],
+        textTransform: 'uppercase',
+        letterSpacing: 0.5,
+        fontFamily: fonts.sans,
+    },
+    manageMembershipButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.withOpacity(colors.red[500], 0.1),
+        paddingVertical: spacing.sm,
+        borderRadius: borderRadius.sm,
+        borderWidth: 1,
+        borderColor: colors.red[500],
+        gap: spacing.sm,
+    },
+    manageMembershipText: {
+        fontSize: typography.caption.fontSize,
+        fontWeight: typography.captionBold.fontWeight,
+        color: colors.red[500],
+        fontFamily: fonts.sans,
     },
 });

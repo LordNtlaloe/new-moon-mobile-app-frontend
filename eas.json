@@ -1,0 +1,35 @@
+{
+  "cli": {
+    "version": ">= 16.28.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "development-simulator": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_STREAM_VIDEO_API_KEY": "c47ukhz6xvnw",
+        "JWT_SECRET": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30",
+        "JWT_REFRESH_SECRET": "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsImtpZCI6IjVlYTFlODRjMWU5ODU1YzI5ZTBiYWZiMDZkMzA1MTVkIn0.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNzYzOTY3NzMyfQ.KSbDckq2y62xzb4Ah7GayHTChrv-e1DH8QGrCFpV3kG0uI2FOgeSh1esR91LxUAJCaUweM1KT6Ru6dEqWCpBxA",
+        "CLOUDINARY_URL": "cloudinary://645315643731569:wGInQtpXInoA9GViTkuEI_pH8OE@ntlaloe-org",
+        "CLOUDINARY_CLOUD_NAME": "ntlaloe-org",
+        "CLOUDINARY_API_KEY": "645315643731569",
+        "CLOUDINARY_API_SECRET": "wGInQtpXInoA9GViTkuEI_pH8OE",
+        "CLOUDINARY_UPLOAD_PRESET": "ml_default"
+      }
+    },
+    "preview": {
+      "distribution": "internal"
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
