@@ -1,146 +1,135 @@
-import { useAppGlobalStoreSetState } from '@/contexts/AppContext';
-import { LayoutProvider } from '@/contexts/LayoutContext';
-import { useUnreadCount } from '@/hooks/useUnreadCount';
-import { MeetingStackParamList, ScreenTypes } from '@/types';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
-    BackgroundFiltersProvider,
-    CallingState,
-    useCall,
+    CallContent,
     useCallStateHooks,
-    useI18n,
 } from '@stream-io/video-react-native-sdk';
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActiveCall } from './active-call';
-import { AuthenticationProgress } from './authenticating-progress';
-import { CallErrorComponent } from './call-error-component';
-import { LobbyViewComponent } from './lobby-view-component';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { HostControls } from './host-controls';
+import { ViewerControls } from './viewer-ui';
 
-
-type Props = NativeStackScreenProps<
-    MeetingStackParamList,
-    'MeetingScreen' | 'GuestMeetingScreen'
-> & {
+export interface MeetingUIProps {
     callId: string;
-};
+    onEndCall: () => void;
+    isHost: boolean;
+}
 
-export const MeetingUI = ({ callId, navigation, route }: Props) => {
-    const [show, setShow] = useState<ScreenTypes>('lobby');
-    const [errorMessage, setErrorMessage] = useState<string>('');
-    const appStoreSetState = useAppGlobalStoreSetState();
-    const { t } = useI18n();
-    const unreadCountIndicator = useUnreadCount();
+// Custom Call Top View Component
+interface CallTopViewProps {
+    title: string;
+    participantCount?: number;
+}
 
-    const { useCallCallingState } = useCallStateHooks();
-    const callingState = useCallCallingState();
+function CallTopView({ title, participantCount }: CallTopViewProps) {
+    const [duration, setDuration] = React.useState(0);
 
-    const call = useCall();
+    React.useEffect(() => {
+        const interval = setInterval(() => {
+            setDuration(prev => prev + 1);
+        }, 1000);
 
-    // Leave the call if the call is not left and the component is unmounted.
-    useEffect(() => {
-        return () => {
-            const leaveCall = async () => {
-                try {
-                    await call?.leave();
-                } catch (_e) {
-                    console.log('Error leaving call:', _e);
-                }
-            };
-            if (call?.state.callingState !== CallingState.LEFT) {
-                leaveCall();
-            }
-        };
-    }, [call]);
+        return () => clearInterval(interval);
+    }, []);
 
-    const returnToHomeHandler = () => {
-        navigation.navigate('JoinMeetingScreen');
-    };
+    const formatDuration = (seconds: number) => {
+        const hrs = Math.floor(seconds / 3600);
+        const mins = Math.floor((seconds % 3600) / 60);
+        const secs = seconds % 60;
 
-    const backToLobbyHandler = () => {
-        setShow('lobby');
-    };
-
-    const onJoinCallHandler = useCallback(async () => {
-        if (!call) return;
-        try {
-            // call.updatePublishOptions({ preferredCodec: 'h264' });
-            await call.join({ create: true });
-            appStoreSetState({ chatLabelNoted: false });
-            setShow('active-call');
-        } catch (error) {
-            if (error instanceof Error) {
-                console.log('Error joining call:', error);
-                setErrorMessage(error.message);
-            }
-            setShow('error-join');
+        if (hrs > 0) {
+            return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
         }
-    }, [call, appStoreSetState]);
-
-    const onChatOpenHandler = () => {
-        navigation.navigate('ChatScreen', { callId });
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
-    const onHangupCallHandler = async () => {
-        setShow('loading');
-        try {
-            if (callingState !== CallingState.LEFT) {
-                await call?.leave();
-            }
-            navigation.goBack();
-        } catch (error) {
-            if (error instanceof Error) {
-                console.error('Error leaving call:', error);
-                setErrorMessage(error.message);
-            }
-            setShow('error-leave');
-        }
-    };
+    return (
+        <View style={topViewStyles.container}>
+            <View style={topViewStyles.row}>
+                <Text style={topViewStyles.title}>{title}</Text>
+                {participantCount !== undefined && (
+                    <View style={topViewStyles.badge}>
+                        <Text style={topViewStyles.badgeText}>{participantCount}</Text>
+                    </View>
+                )}
+            </View>
+            <Text style={topViewStyles.duration}>{formatDuration(duration)}</Text>
+        </View>
+    );
+}
 
-    const onCallEnded = () => {
-        navigation.goBack();
-    };
+const topViewStyles = StyleSheet.create({
+    container: {
+        padding: 16,
+        backgroundColor: 'rgba(0, 0, 0, 0.7)',
+        borderBottomWidth: 1,
+        borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    },
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+    },
+    title: {
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+    badge: {
+        backgroundColor: 'rgba(255, 255, 255, 0.2)',
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 12,
+    },
+    badgeText: {
+        color: '#fff',
+        fontSize: 12,
+        fontWeight: '600',
+    },
+    duration: {
+        color: 'rgba(255, 255, 255, 0.7)',
+        fontSize: 14,
+        textAlign: 'center',
+        marginTop: 4,
+    },
+});
 
-    if (show === 'error-join' || show === 'error-leave') {
-        return (
-            <CallErrorComponent
-                title={t('Error Joining/Leaving Call')}
-                message={errorMessage}
-                backToLobbyHandler={backToLobbyHandler}
-                returnToHomeHandler={returnToHomeHandler}
-            />
-        );
-    } else if (show === 'loading') {
-        return <AuthenticationProgress />;
-    } else if (show === 'lobby') {
-        return (
-            <LobbyViewComponent
-                callId={callId}
-                onJoinCallHandler={onJoinCallHandler}
-                navigation={navigation}
-                route={route}
-            />
-        );
-    } else if (!call) {
-        return (
-            <CallErrorComponent
-                title={t('Lost Active Call Connection')}
-                message={errorMessage}
-                backToLobbyHandler={backToLobbyHandler}
-                returnToHomeHandler={returnToHomeHandler}
-            />
-        );
-    } else {
-        return (
-            <LayoutProvider>
-                <BackgroundFiltersProvider>
-                    <ActiveCall
-                        onCallEnded={onCallEnded}
-                        onHangupCallHandler={onHangupCallHandler}
-                        onChatOpenHandler={onChatOpenHandler}
-                        unreadCountIndicator={unreadCountIndicator}
+export function MeetingUI({ callId, onEndCall, isHost }: MeetingUIProps) {
+    const { useParticipants } = useCallStateHooks();
+    const participants = useParticipants();
+
+    return (
+        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+            <View style={styles.content}>
+                <CallTopView
+                    title={`Meeting: ${callId}`}
+                    participantCount={participants.length}
+                />
+
+                <CallContent
+                    CallParticipantsList={() => null}
+                    landscape={false}
+                />
+
+                {isHost ? (
+                    <HostControls
+                        onEndCall={onEndCall}
+                        participantCount={participants.length}
                     />
-                </BackgroundFiltersProvider>
-            </LayoutProvider>
-        );
-    }
-};
+                ) : (
+                    <ViewerControls onLeave={onEndCall} />
+                )}
+            </View>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#000',
+    },
+    content: {
+        flex: 1,
+    },
+});

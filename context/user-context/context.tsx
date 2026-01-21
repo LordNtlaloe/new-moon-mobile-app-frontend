@@ -4,7 +4,8 @@ import { Platform } from 'react-native';
 import api from './api';
 import { Context, LoginData, RegisterData, UpdateProfileData, User } from './types';
 
-export const UserContext = createContext({} as Context);
+// ✅ FIX: Change default value to undefined
+export const UserContext = createContext<Context | undefined>(undefined);
 
 // Secure storage keys
 const TOKEN_KEY = 'auth_token';

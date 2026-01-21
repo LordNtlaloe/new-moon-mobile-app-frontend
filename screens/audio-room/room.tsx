@@ -19,12 +19,13 @@ export default function Room({ onClose }: { onClose: () => void }) {
     const callingState = useCallCallingState();
     const call = useCall();
 
+    // Initialize call manager
     useEffect(() => {
         callManager.start();
         return () => callManager.stop();
     }, []);
 
-    // when the component unmounts, leave the call
+    // Clean up when leaving room
     useEffect(() => {
         return () => {
             if (call?.state.callingState !== CallingState.LEFT) {
@@ -33,13 +34,14 @@ export default function Room({ onClose }: { onClose: () => void }) {
         };
     }, [call]);
 
-    // when the call ends, close the room component
+    // Automatically close room when call ends
     useEffect(() => {
         if (callingState === CallingState.LEFT) {
             onClose();
         }
     }, [callingState, onClose]);
 
+    // Handle live stream ended error
     useEffect(() => {
         if (!call) {
             return;
@@ -49,9 +51,7 @@ export default function Room({ onClose }: { onClose: () => void }) {
             if (e.error?.code !== SfuModels.ErrorCode.LIVE_ENDED) {
                 return;
             }
-            if (
-                !call.permissionsContext.hasPermission(OwnCapability.JOIN_BACKSTAGE)
-            ) {
+            if (!call.permissionsContext.hasPermission(OwnCapability.JOIN_BACKSTAGE)) {
                 onClose();
             }
         });

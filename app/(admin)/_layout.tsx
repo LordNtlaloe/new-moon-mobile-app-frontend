@@ -26,9 +26,11 @@ export default function AdminLayout() {
   }
 
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      {/* Add other admin screens */}
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="users/index" />
+      <Stack.Screen name="users/[id]" />
+      <Stack.Screen name='sessions/index' />
     </Stack>
   );
 }

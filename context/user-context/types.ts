@@ -1,3 +1,25 @@
+export type UserContextType = {
+  state: {
+    currentUser: User | null;
+    isLoading: boolean;
+    error: string | null;
+    authToken: string | null;
+    isInitialized: boolean;
+    isAuthenticated: boolean;
+  };
+  actions: {
+    login: (data: LoginData) => Promise<User>;
+    register: (data: RegisterData) => Promise<User>;
+    getCurrentUser: () => Promise<User | null>;
+    getUserProfile: () => Promise<User | null>;
+    updateUserProfile: (data: UpdateProfileData) => Promise<User>;
+    updateProfilePicture: (avatar: string) => Promise<{ avatar: string }>;
+    removeProfilePicture: () => Promise<{ avatar: string | null }>;
+    logout: () => Promise<void>;
+    refreshToken: () => Promise<string | null>;
+  };
+};
+
 export interface User {
     id: string;
     email: string;

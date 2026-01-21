@@ -13,6 +13,7 @@ import { LiveStreamChatControlButton } from './live-stream-chat-button';
 export type LivestreamMediaControlsProps = {
     onChatButtonPress: () => void;
     onLayout?: (event: LayoutChangeEvent) => void;
+    isHost: boolean
 };
 
 /**
@@ -22,6 +23,7 @@ export type LivestreamMediaControlsProps = {
 export const HostLivestreamMediaControls = ({
     onChatButtonPress,
     onLayout,
+    isHost
 }: LivestreamMediaControlsProps) => {
     return (
         <View style={styles.container} onLayout={onLayout}>

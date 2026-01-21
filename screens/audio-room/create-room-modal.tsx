@@ -1,3 +1,4 @@
+import useUser from '@/context/user-context/hook';
 import {
     Call,
     GetOrCreateCallRequest,
@@ -6,19 +7,18 @@ import {
 } from '@stream-io/video-react-native-sdk';
 import React, { useState } from 'react';
 import {
+    Alert,
     Button,
     Modal,
     Pressable,
     StyleSheet,
+    Text,
     TextInput,
-    View,
+    View
 } from 'react-native';
-// import { TextInput } from '../../components/TextInput';
-import { useAppGlobalStoreValue } from '../../contexts/AppContext';
-// import { Button } from '../../components/Button';
-import { appTheme } from '../../theme';
 
 const generateRoomId = () => Math.random().toString(36).substring(2, 12);
+
 const generateRoomPayload = ({
     user,
     title,
@@ -28,9 +28,17 @@ const generateRoomPayload = ({
     description?: string;
     title?: string;
 }): GetOrCreateCallRequest => {
+    // Validate user has an ID
+    if (!user.id || user.id.trim() === '') {
+        throw new Error('User ID is required to create a room');
+    }
+
     return {
         data: {
-            members: [{ user_id: user.id, role: 'admin' }],
+            members: [{
+                user_id: user.id.trim(), // ← Ensure ID is not empty
+                role: 'admin'
+            }],
             custom: {
                 title: title || `${user.name}'s Room`,
                 description: description || `Room created by ${user.name}.`,
@@ -49,25 +57,62 @@ type Props = {
 export default function CreateRoomModal(props: Props) {
     const client = useStreamVideoClient();
     const { t } = useI18n();
+    const { currentUser } = useUser(); // ← Use your user context
 
-    const [title, setTitle] = useState<string>();
-    const [description, setDescription] = useState<string>();
-    const userImageUrl = useAppGlobalStoreValue((store) => store.userImageUrl);
-    const userId = useAppGlobalStoreValue((store) => store.userId);
-    const userName = useAppGlobalStoreValue((store) => store.userName);
+    const [title, setTitle] = useState<string>('');
+    const [description, setDescription] = useState<string>('');
+    const [isCreating, setIsCreating] = useState(false);
 
-    const createRoom = () => {
+    const createRoom = async () => {
         if (!client) {
+            Alert.alert('Error', 'Video client not available');
             return;
         }
-        const user = {
-            id: userId,
-            name: userName,
-            image: userImageUrl,
-        };
-        const call = client.call('audio_room', generateRoomId());
-        call.getOrCreate(generateRoomPayload({ user, title, description }));
-        props.setCall(call);
+
+        // Validate currentUser exists
+        if (!currentUser || !currentUser.id) {
+            Alert.alert('Error', 'You must be logged in to create a room');
+            return;
+        }
+
+        setIsCreating(true);
+
+        try {
+            const user = {
+                id: currentUser.id,
+                name: currentUser.firstName
+                    ? `${currentUser.firstName} ${currentUser.lastName || ''}`.trim()
+                    : currentUser.email || 'User',
+                image: currentUser.avatar,
+            };
+
+            // Generate room payload with validation
+            const roomPayload = generateRoomPayload({
+                user,
+                title: title || undefined,
+                description: description || undefined
+            });
+
+            const call = client.call('audio_room', generateRoomId());
+
+            // Create the call
+            await call.getOrCreate(roomPayload);
+
+            // Set the call in parent component
+            props.setCall(call);
+
+            // Close modal
+            props.onClose();
+
+        } catch (error: any) {
+            console.error('Error creating room:', error);
+            Alert.alert(
+                'Error Creating Room',
+                error.message || 'Failed to create audio room. Please try again.'
+            );
+        } finally {
+            setIsCreating(false);
+        }
     };
 
     return (
@@ -86,7 +131,6 @@ export default function CreateRoomModal(props: Props) {
                         style={styles.textInputTitle}
                         autoCorrect={false}
                         placeholderTextColor="#808080"
-                        //To remove underline in Android
                         underlineColorAndroid="transparent"
                         onChangeText={setTitle}
                     />
@@ -96,12 +140,27 @@ export default function CreateRoomModal(props: Props) {
                         multiline={true}
                         autoCorrect={false}
                         placeholderTextColor="#808080"
-                        //To remove underline in Android
                         underlineColorAndroid="transparent"
                         style={styles.textInputDescription}
                         onChangeText={setDescription}
                     />
-                    <Button onPress={createRoom} title={t('Create')} />
+                    <Button
+                        onPress={createRoom}
+                        title={isCreating ? t('Creating...') : t('Create')}
+                        disabled={isCreating || !currentUser?.id}
+                    />
+
+                    {/* Debug info - remove in production */}
+                    {__DEV__ && currentUser && (
+                        <View style={styles.debugInfo}>
+                            <Text style={styles.debugText}>
+                                User ID: {currentUser.id || 'No ID'}
+                            </Text>
+                            <Text style={styles.debugText}>
+                                User Name: {currentUser.firstName} {currentUser.lastName}
+                            </Text>
+                        </View>
+                    )}
                 </View>
             </Pressable>
         </Modal>
@@ -111,8 +170,6 @@ export default function CreateRoomModal(props: Props) {
 const styles = StyleSheet.create({
     centeredView: {
         flex: 1,
-        // justifyContent: 'center',
-        // alignItems: 'center',
         paddingTop: 100,
         backgroundColor: 'rgba(0,0,0,0.8)',
     },
@@ -120,8 +177,8 @@ const styles = StyleSheet.create({
         marginHorizontal: 16,
         backgroundColor: 'white',
         borderRadius: 8,
-        paddingHorizontal: 8,
-        paddingVertical: 16,
+        paddingHorizontal: 16,
+        paddingVertical: 20,
         shadowColor: '#000',
         shadowOffset: {
             width: 0,
@@ -131,22 +188,33 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
         elevation: 5,
     },
-    container: {
-        padding: appTheme.spacing.lg,
-        backgroundColor: 'white',
-    },
     textInputTitle: {
-        flex: 0,
-        padding: 4,
+        padding: 12,
         color: 'black',
-        backgroundColor: '#d6d6d6',
-        height: 40,
+        backgroundColor: '#f5f5f5',
+        height: 48,
+        borderRadius: 8,
+        marginBottom: 12,
+        fontSize: 16,
     },
     textInputDescription: {
-        marginVertical: 8,
-        padding: 4,
+        padding: 12,
         color: 'black',
-        backgroundColor: '#d6d6d6',
-        height: 60,
+        backgroundColor: '#f5f5f5',
+        height: 80,
+        borderRadius: 8,
+        marginBottom: 20,
+        fontSize: 16,
+        textAlignVertical: 'top',
+    },
+    debugInfo: {
+        marginTop: 12,
+        padding: 8,
+        backgroundColor: '#f0f0f0',
+        borderRadius: 6,
+    },
+    debugText: {
+        fontSize: 12,
+        color: '#666',
     },
 });

@@ -1,4 +1,6 @@
-export const BACKEND_URL = 'https://new-moon-backend-production.up.railway.app/api';
+// export const BACKEND_URL = 'https://new-moon-backend-production.up.railway.app/api';
+
+export const BACKEND_URL = 'https://mobile-app-backend-fxt3.onrender.com/api';
 
 // constants/environment.ts
 import Constants from 'expo-constants';
@@ -52,4 +54,4 @@ export const isPhysicalDevice = !Constants.isDevice ? false : Platform.OS !== 'w
 export const LOCAL_NETWORK_IP = '192.168.1.100'; // ⚠️ UPDATE THIS
 
 // Alternative API URL for physical devices
-export const getPhysicalDeviceApiUrl = () => `http://${LOCAL_NETWORK_IP}:5001/api`;
+export const getPhysicalDeviceApiUrl = () => `http://${LOCAL_NETWORK_IP}:4000/api`;

@@ -1,7 +1,6 @@
-// constants/endpoints.ts
 import { API_URL } from "./environment";
 
-export default {
+const baseEndpoints = {
   // Auth endpoints
   login: `${API_URL}/auth/login`,
   register: `${API_URL}/auth/register`,
@@ -14,6 +13,16 @@ export default {
   update_profile: `${API_URL}/user/profile`,
   update_profile_picture: `${API_URL}/user/profile/picture`,
   remove_profile_picture: `${API_URL}/user/profile/picture`,
+
+  // Dashboard endpoints - UPDATED
+  // If mounted at '/admin' in backend:
+  dashboard_stats: `${API_URL}/admin/stats`,
+  dashboard_widgets: `${API_URL}/admin/widgets`,
+  dashboard_timeseries: `${API_URL}/admin/timeseries`, // This should work
+  dashboard_export: `${API_URL}/admin/export`,
+  dashboard_client_analytics: (clientId: string) => `${API_URL}/admin/client/${clientId}`,
+  dashboard_trainer_analytics: (trainerId: string) => `${API_URL}/admin/trainer/${trainerId}`,
+  dashboard_filtered_stats: `${API_URL}/admin/stats/filtered`,
 
   // Membership endpoints
   my_memberships: `${API_URL}/membership/my-memberships`,
@@ -53,4 +62,27 @@ export default {
   create_progress: `${API_URL}/user-progress`,
   update_progress: (id: string) => `${API_URL}/user-progress/${id}`,
   delete_progress: (id: string) => `${API_URL}/user-progress/${id}`,
+
+  // Client endpoints
+  clients: `${API_URL}/clients`,
+  client_profile: `${API_URL}/clients/profile`,
+  search_clients: `${API_URL}/clients/search`,
+  client_analytics: (clientId: string) => `${API_URL}/clients/${clientId}/analytics`,
+
+  // Staff endpoints
+  staff: `${API_URL}/staff`,
+  trainer_analytics: (trainerId: string) => `${API_URL}/staff/${trainerId}/analytics`,
+
+  // Admin endpoints (added)
+  admin: {
+    users: `${API_URL}/admin/users`,
+    userStats: `${API_URL}/admin/users/stats`,
+    userSearch: `${API_URL}/admin/users/search`,
+    userById: (id: string) => `${API_URL}/admin/users/${id}`,
+    revokeTokens: (id: string) => `${API_URL}/admin/users/${id}/revoke-tokens`,
+    exportUsers: `${API_URL}/admin/users/export`,
+    bulkActions: `${API_URL}/admin/users/bulk`,
+  }
 };
+
+export default baseEndpoints;

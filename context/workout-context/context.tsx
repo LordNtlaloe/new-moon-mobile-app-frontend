@@ -1,14 +1,22 @@
-// context/workout-context/context.tsx
-import React, { createContext, FC, ReactNode, useCallback, useState } from 'react';
-import useUser from '../user-context/hook';
+import React, { createContext, FC, ReactNode, useCallback, useContext, useState } from 'react';
+import { UserContext } from '../user-context/context';
 import api from './api';
 import { WorkoutContextType } from './types';
 
 export const WorkoutContext = createContext<WorkoutContextType | undefined>(undefined);
 
 export const WorkoutProvider: FC<{ children: ReactNode }> = ({ children }) => {
-    const { authToken, refreshToken } = useUser();
-    
+    const userContext = useContext(UserContext);
+
+    // ✅ FIX: Handle undefined context gracefully
+    if (!userContext) {
+        throw new Error('WorkoutProvider must be used within UserProvider');
+    }
+
+    // ✅ FIX: Now safe to destructure
+    const { authToken } = userContext.state;
+    const { refreshToken } = userContext.actions;
+
     const [workouts, setWorkouts] = useState<any[]>([]);
     const [trendingWorkouts, setTrendingWorkouts] = useState<any[]>([]);
     const [todayWorkouts, setTodayWorkouts] = useState<any[]>([]);

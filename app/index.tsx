@@ -11,8 +11,7 @@ export default function Index() {
     }
 
     if (!currentUser) {
-        // return <Redirect href="/onboarding" />;
-        return
+        return <Redirect href="/(auth)/sign-in" />;
     }
 
     // Redirect based on user role

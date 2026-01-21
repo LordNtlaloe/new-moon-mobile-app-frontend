@@ -32,9 +32,7 @@ const RoomList = (props: Props) => {
     const [loadingCalls, setLoadingCalls] = useState(true);
     const [loadingError, setLoadingError] = useState<Error>();
     const { t } = useI18n();
-    // state for the pull to refresh
     const [refreshing, setRefreshing] = React.useState(false);
-    // holds the cursor to the next page of calls
     const nextPage = useRef<string | undefined>(undefined);
 
     const queryLiveCalls = useCallback(async () => {
@@ -43,7 +41,6 @@ const RoomList = (props: Props) => {
         }
         setLoadingCalls(true);
         setLoadingError(undefined);
-        // get all the audio room calls
         try {
             const filterForJoinableCalls = {
                 type: 'audio_room',
@@ -77,7 +74,7 @@ const RoomList = (props: Props) => {
         setRefreshing(false);
     }, [queryLiveCalls]);
 
-    // query live calls on initial render
+    // Initial load
     const initialRunDoneRef = useRef(false);
     useEffect(() => {
         if (!initialRunDoneRef.current) {
@@ -87,7 +84,7 @@ const RoomList = (props: Props) => {
         }
     }, [queryLiveCalls]);
 
-    // listen to new calls that were created with the current user as a member
+    // Listen for new calls
     useEffect(() => {
         if (!client) {
             return;
